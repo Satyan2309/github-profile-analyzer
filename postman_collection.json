@@ -1,0 +1,84 @@
+{
+  "info": {
+    "name": "GitHub Profile Analyzer API",
+    "description": "A backend service that analyzes GitHub user profiles and stores insights in MySQL.\n\n**Base URL:** `http://localhost:3000`\n\nSet the `base_url` variable in the collection to your deployed URL.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000", "type": "string" },
+    { "key": "username",  "value": "torvalds",             "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Root — API Info",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/",
+        "description": "Returns API name, version, and list of all available endpoints."
+      }
+    },
+    {
+      "name": "Analyze Profile",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/api/analyze/{{username}}",
+        "description": "Fetches a GitHub user's public profile + up to 100 repos, computes insights (language breakdown, total stars/forks, top repos, activity score, account age), then upserts into MySQL.\n\nChange `:username` to any valid GitHub login."
+      }
+    },
+    {
+      "name": "Get All Profiles",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/profiles?page=1&limit=10&sort=activity_score&order=desc",
+          "host": ["{{base_url}}"],
+          "path": ["api", "profiles"],
+          "query": [
+            { "key": "page",  "value": "1" },
+            { "key": "limit", "value": "10" },
+            { "key": "sort",  "value": "activity_score", "description": "Options: followers | public_repos | analyzed_at | activity_score" },
+            { "key": "order", "value": "desc", "description": "asc or desc" }
+          ]
+        },
+        "description": "Returns all stored profiles with pagination and sorting support."
+      }
+    },
+    {
+      "name": "Get Single Profile",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/profiles/{{username}}",
+        "description": "Returns the full stored profile and insights for a single GitHub user. Use POST /api/analyze/:username first if the user hasn't been analyzed yet."
+      }
+    },
+    {
+      "name": "Search Profiles",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base_url}}/api/profiles/search?q=linus",
+          "host": ["{{base_url}}"],
+          "path": ["api", "profiles", "search"],
+          "query": [{ "key": "q", "value": "linus", "description": "Partial match on username or display name" }]
+        },
+        "description": "Search stored profiles by username or display name. Returns up to 20 results."
+      }
+    },
+    {
+      "name": "Delete Profile",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base_url}}/api/profiles/{{username}}",
+        "description": "Deletes a profile (and its insights via CASCADE) from the database."
+      }
+    },
+    {
+      "name": "Aggregate Stats",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/api/stats",
+        "description": "Returns aggregate statistics across all stored profiles: total profiles, top profiles by stars, language distribution, and overall averages."
+      }
+    }
+  ]
+}
