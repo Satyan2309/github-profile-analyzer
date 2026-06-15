@@ -2,6 +2,9 @@
 
 A production-ready Node.js + Express backend that fetches GitHub user profiles via the GitHub Public API, computes meaningful insights from their repositories, and stores everything in a MySQL database.
 
+**🚀 Live API Endpoint:** [https://github-profile-analyzer-qtix.onrender.com](https://github-profile-analyzer-qtix.onrender.com)  
+_(Deployed on Render with a managed Aiven MySQL database)_
+
 ---
 
 ## Features
@@ -25,14 +28,14 @@ A production-ready Node.js + Express backend that fetches GitHub user profiles v
 
 ## Tech Stack
 
-| Layer    | Technology          |
-|----------|---------------------|
-| Runtime  | Node.js 18+         |
-| Framework| Express.js          |
-| Database | MySQL 8.0+          |
-| ORM/DB   | mysql2 (Promise API)|
-| HTTP     | Axios               |
-| Security | Helmet, express-rate-limit, CORS |
+| Layer     | Technology                       |
+| --------- | -------------------------------- |
+| Runtime   | Node.js 18+                      |
+| Framework | Express.js                       |
+| Database  | MySQL 8.0+                       |
+| ORM/DB    | mysql2 (Promise API)             |
+| HTTP      | Axios                            |
+| Security  | Helmet, express-rate-limit, CORS |
 
 ---
 
@@ -49,7 +52,7 @@ A production-ready Node.js + Express backend that fetches GitHub user profiles v
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/github-profile-analyzer.git
+git clone https://github.com/Satyan2309/github-profile-analyzer.git
 cd github-profile-analyzer
 ```
 
@@ -76,14 +79,15 @@ DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=your_mysql_password
 DB_NAME=github_analyzer
+DB_SSL=false
 
 # Optional but highly recommended
 GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
 ```
 
-### 4. Start MySQL
+### 4. Start MySQL/Database
 
-Make sure MySQL is running. The app will **auto-create the database and tables** on first startup — no manual SQL import needed.
+If running locally, make sure MySQL is running. The app will **auto-create the database and tables** on first startup securely. If you are using a cloud database (like Aiven), set `DB_SSL=true`.
 
 ```bash
 # macOS (Homebrew)
@@ -110,6 +114,15 @@ The server starts at **http://localhost:3000**
 ## API Reference
 
 ### Base URL
+
+**Live (Render):**
+
+```
+https://github-profile-analyzer-qtix.onrender.com
+```
+
+**Local fallback:**
+
 ```
 http://localhost:3000
 ```
@@ -117,19 +130,23 @@ http://localhost:3000
 ---
 
 ### `GET /`
+
 Returns API info and all available endpoints.
 
 ---
 
 ### `POST /api/analyze/:username`
+
 Fetches the GitHub profile + repos for `username`, computes insights, and upserts into MySQL.
 
 **Example:**
+
 ```bash
 curl -X POST http://localhost:3000/api/analyze/torvalds
 ```
 
 **Response:**
+
 ```json
 {
   "success": true,
@@ -154,18 +171,20 @@ curl -X POST http://localhost:3000/api/analyze/torvalds
 ---
 
 ### `GET /api/profiles`
+
 Returns all stored profiles (paginated).
 
 **Query params:**
 
-| Param   | Default        | Options                                          |
-|---------|---------------|--------------------------------------------------|
-| `page`  | `1`           | Any positive integer                             |
-| `limit` | `20`          | 1–100                                            |
+| Param   | Default       | Options                                                      |
+| ------- | ------------- | ------------------------------------------------------------ |
+| `page`  | `1`           | Any positive integer                                         |
+| `limit` | `20`          | 1–100                                                        |
 | `sort`  | `analyzed_at` | `followers`, `public_repos`, `analyzed_at`, `activity_score` |
-| `order` | `desc`        | `asc`, `desc`                                    |
+| `order` | `desc`        | `asc`, `desc`                                                |
 
 **Example:**
+
 ```bash
 curl "http://localhost:3000/api/profiles?sort=activity_score&limit=5"
 ```
@@ -173,6 +192,7 @@ curl "http://localhost:3000/api/profiles?sort=activity_score&limit=5"
 ---
 
 ### `GET /api/profiles/:username`
+
 Returns full stored profile + insights for a single user.
 
 ```bash
@@ -182,6 +202,7 @@ curl http://localhost:3000/api/profiles/torvalds
 ---
 
 ### `GET /api/profiles/search?q=keyword`
+
 Search stored profiles by username or display name.
 
 ```bash
@@ -191,6 +212,7 @@ curl "http://localhost:3000/api/profiles/search?q=linus"
 ---
 
 ### `DELETE /api/profiles/:username`
+
 Removes a profile and its insights from the database.
 
 ```bash
@@ -200,6 +222,7 @@ curl -X DELETE http://localhost:3000/api/profiles/torvalds
 ---
 
 ### `GET /api/stats`
+
 Returns aggregate stats across all stored profiles.
 
 ```bash
@@ -207,6 +230,7 @@ curl http://localhost:3000/api/stats
 ```
 
 **Response includes:**
+
 - Total profiles analyzed
 - Total followers/repos tracked
 - Average activity score
@@ -220,9 +244,11 @@ curl http://localhost:3000/api/stats
 Two tables are auto-created on startup:
 
 ### `github_profiles`
+
 Core public profile data (username, bio, location, follower/repo counts, etc.)
 
 ### `profile_insights`
+
 Derived insights linked to a profile (language breakdown, star totals, top repos, activity score, account age).
 
 See [`docs/schema.sql`](docs/schema.sql) for the full annotated schema.
@@ -233,14 +259,14 @@ See [`docs/schema.sql`](docs/schema.sql) for the full annotated schema.
 
 A composite score between 0 and 100:
 
-| Factor          | Max Points |
-|-----------------|-----------|
-| Followers ÷ 10  | 30        |
-| Total Stars ÷ 5 | 30        |
-| Public Repos ÷ 2| 20        |
-| Total Forks ÷ 5 | 10        |
-| Has Bio         | 5         |
-| Has Website     | 5         |
+| Factor           | Max Points |
+| ---------------- | ---------- |
+| Followers ÷ 10   | 30         |
+| Total Stars ÷ 5  | 30         |
+| Public Repos ÷ 2 | 20         |
+| Total Forks ÷ 5  | 10         |
+| Has Bio          | 5          |
+| Has Website      | 5          |
 
 ---
 
@@ -262,6 +288,7 @@ Set the `base_url` collection variable to your deployed API URL for instant test
 4. Deploy — the app auto-creates tables on boot
 
 ### Environment variables needed in production
+
 ```
 PORT, DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, GITHUB_TOKEN
 ```
